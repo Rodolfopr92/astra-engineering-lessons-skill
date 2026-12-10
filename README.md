@@ -1,5 +1,7 @@
 # surreal_rust_tauri
 
+_Last updated: 10 December 2026._
+
 A versioned capability-correction skill for AI coding agents working with **SurrealDB 3.x + Rust + Tauri/local-first applications**.
 
 Its purpose is narrow: correct stale model priors, show the current API contract, grade evidence, and provide small reproducers. It is **not** a project architecture planner.
@@ -14,10 +16,11 @@ Its purpose is narrow: correct stale model priors, show the current API contract
 | Official SDK minimum Rust | 1.89 |
 | Tauri path/API documentation | 2.11.5 |
 | Last full verification | 2026-09-12 |
-| Last partial verification | 2026-10-01 |
+| Last partial verification | 2026-10-12 (`ASSERT` widening reproducer) |
+| Next full reverification due | 2026-12-11 |
 | Maximum routine reverification interval | 90 days |
 
-The current official SurrealDB Rust docs identify SDK/server **3.2.4** as current. The Tauri path APIs verified for this skill are from **Tauri 2.11.5**.
+At the last full verification (2026-09-12) the official SurrealDB Rust docs named SDK/server **3.2.4** as current. SurrealDB 4.x has been released since. This skill is not verified against 4.x, so for a 4.x target its version-sensitive claims are unverified (see the rule below); the only 4.x measurement here is the HTTP authentication cost. The Tauri path APIs verified for this skill are from **Tauri 2.11.5**.
 
 ## The rule that prevents this skill becoming stale
 
@@ -71,7 +74,14 @@ Case-study evidence from a different patch/minor version does **not** transfer a
 - transactions and rollback evidence;
 - migration identity/checksums and recovery verification;
 - process-separated durability tests;
-- evidence-aware CI and blocked-build reporting.
+- evidence-aware CI and blocked-build reporting;
+- widening an `ASSERT` on an existing field (`IF NOT EXISTS` cannot, `OVERWRITE` can);
+- subprocess sandboxing and path containment;
+- several agents editing one workspace (clobbering, shared stash);
+- authoritative XML and fiscal document parsing;
+- the cost of HTTP Basic against session tokens, one token renewal for many requests, and which requests are safe to retry;
+- running a container on Heroku (shell-run `CMD`, Docker V2 manifests) as pre-deploy checks;
+- porting a service to another language with recorded request/answer comparisons.
 
 ## Repository structure
 
@@ -81,6 +91,7 @@ Case-study evidence from a different patch/minor version does **not** transfer a
 ├── README.md
 ├── reproducers/
 │   ├── README.md
+│   ├── http-auth-cost/
 │   └── surrealdb-3.2.4/
 └── references/
     ├── capability-update-template.md
@@ -94,7 +105,8 @@ Case-study evidence from a different patch/minor version does **not** transfer a
     ├── subprocess-sandbox-and-path-containment.md
     ├── multi-agent-clobbering-and-concurrency.md
     ├── authoritative-xml-and-fiscal-parsing.md
-    └── rigorous-ci-harness-and-testing-discipline.md
+    ├── rigorous-ci-harness-and-testing-discipline.md
+    └── service-ports-and-container-deploys.md
 ```
 
 ## Reproducers

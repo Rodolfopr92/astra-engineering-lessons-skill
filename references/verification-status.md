@@ -5,7 +5,7 @@
 **Tauri documentation baseline:** 2.11.5 path APIs  
 **Rust reproducer toolchain:** 1.96.0  
 **Last full verification:** 2026-09-12  
-**Last partial verification:** 2026-10-01 (schema and query-shape reproducers; engine crate pinning)  
+**Last partial verification:** 2026-10-12 (`ASSERT` widening reproducer; earlier: 2026-10-08 five-crate engine pin, 2026-10-01 schema and query shapes)  
 **Routine expiry:** 90 days maximum, or immediately on target-version mismatch
 
 This ledger exists to stop the skill from becoming the stale prior it was created to correct.
