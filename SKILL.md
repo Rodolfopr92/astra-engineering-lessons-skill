@@ -335,6 +335,12 @@ Do not use escaped backslashes (`\\`) to split query strings across lines in Rus
 
 Avoid hardcoded static tenant slugs (e.g. `astra_company_acme`) in integration tests against shared SurrealDB instances. Use dynamic unique slugs (e.g. `support::unique("cr_acme")`) to prevent cross-test namespace clobbering and state bleed.
 
+### HTTP Basic re-checks the password on every request
+
+Over the HTTP `/rpc` endpoint, each request with `Authorization: Basic` cost 76–96 ms on 3.2.4 and 4.0.1, about the cost of a full `signin`; the same query with a session token cost 2–4 ms. Long-running services should `signin` once, send `Bearer <token>`, and sign in again on 401 or an expired-token error. Basic remains fine for one-shot migrations.
+
+**TESTED BEHAVIOR** (3.2.4 and 4.0.1, local measurement, 2026-12-09; no CI job). Reproducer: `reproducers/http-auth-cost/measure.py`. Details: [service ports §1](references/service-ports-and-container-deploys.md).
+
 ## 5. Tauri 2.11.5 path contract
 
 Tauri 2.11.5 exposes application-scoped path APIs including:
@@ -369,6 +375,9 @@ Official: https://docs.rs/tauri/2.11.5/tauri/path/struct.PathResolver.html
 17. **`#[serde(default)]` does not skip serialization.** In audited provenance structs, pair `#[serde(default)]` with `skip_serializing_if` to prevent default fields from polluting JSON and corrupting historical cryptographic hashes.
 18. **A document's own fields are not proof of its authority.** A status code, protocol or "authorized" flag inside an uploaded file is a claim by whoever produced the file; display it as stated by the file until a signature or the issuing authority confirms it.
 19. **`git stash` is shared by every worktree of a repository.** Never `stash pop` after a `stash push` that may have saved nothing; see [multi-agent §11](references/multi-agent-clobbering-and-concurrency.md).
+20. **Find out what the I/O is before calling a route I/O-bound.** A per-request password check made two very different builds look equally slow; see [service ports §1](references/service-ports-and-container-deploys.md).
+21. **Test a container the way the platform starts it.** Heroku runs `CMD` through a shell and as a non-root user it chooses; a shell-less image passes `docker run` and crashes there. Its registry takes Docker V2 manifests only, and a refused push can still report a successful release. See [service ports §2–3](references/service-ports-and-container-deploys.md).
+22. **Hold a port to the original with recorded traffic.** Replay recorded request/response pairs and diff every generated file; see [service ports §4](references/service-ports-and-container-deploys.md).
 
 ## 7. Reproducers are first-class evidence
 
@@ -397,6 +406,7 @@ A reproducer that has not run successfully is **not** `TESTED BEHAVIOR`. Record 
 | Migrations/recovery evidence | [surrealdb-3-migrations-and-recovery-evidence.md](references/surrealdb-3-migrations-and-recovery-evidence.md) | Migration identity/checksums, errors, idempotence vs recovery proof, new SCHEMAFULL fields, SCHEMALESS field checks. |
 | Verification ledger | [verification-status.md](references/verification-status.md) | Claim-level evidence and baseline status. |
 | Reproducers | [reproducers/README.md](reproducers/README.md) | Executable checks and their verification state. |
+| Service ports and container deploys | [service-ports-and-container-deploys.md](references/service-ports-and-container-deploys.md) | SurrealDB HTTP auth cost, Heroku container runtime and registry, record/replay ports, fair benchmarks. |
 | Subprocess sandboxing | [subprocess-sandbox-and-path-containment.md](references/subprocess-sandbox-and-path-containment.md) | Path containment, symlinks, bounded streaming. |
 | Multi-agent coordination | [multi-agent-clobbering-and-concurrency.md](references/multi-agent-clobbering-and-concurrency.md) | Worktree clobbering and optimistic concurrency. |
 | Structured XML & NF-e | [authoritative-xml-and-fiscal-parsing.md](references/authoritative-xml-and-fiscal-parsing.md) | Deterministic XML/NF-e and exact arithmetic. |
