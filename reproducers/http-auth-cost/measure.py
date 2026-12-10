@@ -5,7 +5,9 @@
 Starts `surreal start memory` on a free local port with throwaway credentials, defines a
 database-level user, then times sequential `RETURN 1` queries three ways:
 Basic for that user, Basic for root, and a Bearer token from one `signin`.
-Standard library only. Nothing leaves 127.0.0.1.
+Every query's answer is checked (`RETURN 1` gives 1, status OK) before its time counts; the
+script stops on the first error rather than timing it. Standard library only. Nothing leaves
+127.0.0.1.
 """
 import base64, json, socket, statistics, subprocess, sys, time, urllib.request
 
@@ -26,8 +28,11 @@ def timed(auth, extra=None):
     out = []
     for _ in range(n):
         t = time.perf_counter()
-        post("/rpc", {"id": 1, "method": "query", "params": ["RETURN 1;", {}]}, {"Authorization": auth, **(extra or {})})
+        answer = post("/rpc", {"id": 1, "method": "query", "params": ["RETURN 1;", {}]}, {"Authorization": auth, **(extra or {})})
         out.append((time.perf_counter() - t) * 1000)
+        # Time only real answers: an authentication error is fast and would flatter the result.
+        if answer.get("error") or [r.get("status") for r in answer["result"]] != ["OK"] or answer["result"][0]["result"] != 1:
+            raise SystemExit(f"query did not succeed: {json.dumps(answer)[:300]}")
     return statistics.median(out)
 try:
     for _ in range(150):
@@ -40,6 +45,8 @@ try:
     token = post("/rpc", {"id": 1, "method": "signin", "params": [{"user": USER[0], "pass": USER[1], "ns": "t", "db": "t"}]}, {})["result"]
     signin_ms = (time.perf_counter() - t) * 1000
     token = token["access"] if isinstance(token, dict) else token
+    if not isinstance(token, str) or not token:
+        raise SystemExit("signin did not return a token")
     version = subprocess.run([surreal, "version"], capture_output=True, text=True).stdout.split()[0]
     print(json.dumps({"surreal": version, "queries": n,
                       "median_ms": {"basic_database_user": round(timed(basic(*USER), scoped), 1),

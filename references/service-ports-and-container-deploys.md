@@ -29,6 +29,23 @@ expired token, sign in again and retry that query once. HTTP Basic stays reasona
 work such as a migration run (SKILL.md §4, *Migration credential security*), where one hash
 check per statement batch does not matter.
 
+Two details decide whether the token path is safe under load:
+
+- **One sign-in for all requests in flight.** If each request that finds the token missing or
+  refused signs in on its own, an expiry under load sends one password check per request: the
+  cost this section is about, at the worst moment. Serialize sign-in behind a lock, and have each
+  waiter first check whether another request already replaced the token it saw refused.
+  **CASE-STUDY EVIDENCE**: 100 concurrent queries on a user with
+  `DURATION FOR TOKEN 2s, FOR SESSION 2s` cost 1 sign-in at start and 1 after expiry. All 100
+  returned `1` each time, on 3.2.4 and 4.0.1.
+- **Retry only what never ran.** A 401, or an error saying the token expired, is SurrealDB
+  refusing the request before it runs any statement, so sending it again is safe. A timeout or
+  dropped connection is ambiguous: a write may have been committed. Report it as unavailable;
+  never retry it blindly.
+
+The reproducer checks every answer (`RETURN 1` with status OK) before counting its time, so an
+authentication error, which is fast, cannot pass for a fast query.
+
 **Case study:** with Basic on every query, a desk's database-bound requests (read a draft, list
 drafts, validate) ran at 8–17 requests/s under 8 concurrent clients **in both the Python and the
 Rust build**. A first benchmark therefore suggested those routes were "I/O-bound, no gain from
@@ -82,6 +99,25 @@ docker buildx build --provenance=false --sbom=false --platform linux/amd64 \
 ```
 
 After `container:release`, compare the release's image ID with the image you tested.
+
+## 3a. Make these checks run, not just documented
+
+**CASE-STUDY EVIDENCE.** A pre-deploy script can enforce §2 and §3 instead of relying on memory:
+
+1. Before pushing, start the image as the platform will: `--user 54321:54321`, `PORT` set, CMD
+   through `/bin/sh -c`. It must answer its health path. An image without `/bin/sh` and without
+   an ENTRYPOINT fails here, not in production. The check caught a rebuilt copy of the image that
+   caused the outage.
+2. After pushing, read the manifest back (`docker buildx imagetools inspect --raw`). Its
+   `mediaType` must be `application/vnd.docker.distribution.manifest.v2+json`. Its config digest
+   is the image ID the release must name.
+3. After releasing, check that the new release's description names that image ID; a refused
+   push can still print `done`.
+4. Check the live app; on failure, roll back to the release recorded before the push.
+
+Base images get security fixes after you build. An image is only as patched as its last build,
+so schedule rebuilds (and the checks above with them) rather than rebuilding only when the code
+changes.
 
 ## 4. Record/replay for a behaviour-preserving port
 

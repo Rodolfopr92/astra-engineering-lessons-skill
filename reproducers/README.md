@@ -169,5 +169,6 @@ Runs, 2026-12-09, 4-core Linux, 30 queries, two runs each:
 4.0.1                   basic(db user) 85.7 / 75.8 ms  basic(root) 89.4 / 80.3 ms  bearer 3.9 / 2.1 ms  signin 92.0 / 85.5 ms
 ```
 
+Each answer is checked before its time counts; the script exits on the first failed query.
 Timings depend on the machine; the claim is the ratio (Basic ≈ one `signin` ≫ Bearer).
 
