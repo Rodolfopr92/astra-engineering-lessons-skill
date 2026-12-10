@@ -5,7 +5,7 @@
 **Tauri documentation baseline:** 2.11.5 path APIs  
 **Rust reproducer toolchain:** 1.96.0  
 **Last full verification:** 2026-09-12  
-**Last partial verification:** 2026-10-01 (schema and query-shape reproducers; engine crate pinning)  
+**Last partial verification:** 2026-10-12 (`ASSERT` widening reproducer; earlier: 2026-10-08 five-crate engine pin, 2026-10-01 schema and query shapes)  
 **Routine expiry:** 90 days maximum, or immediately on target-version mismatch
 
 This ledger exists to stop the skill from becoming the stale prior it was created to correct.
@@ -249,6 +249,12 @@ Architecture choices such as whether SurrealDB is authoritative, derived, one st
 | C14N drops comments, so a comment inside a signed value keeps the signature valid while first-text-node readers see a different value | CASE-STUDY EVIDENCE | Astra signature prototype, 2026-10-10 |
 | lxml `tostring(el, method="c14n")` on a sub-element adds `xmlns=""` to nested default-namespace elements | CASE-STUDY EVIDENCE | lxml 6.1.3 / libxml2 2.14.6, Astra prototype, 2026-10-10 |
 | NF-e multi-table materialization is transactionally all-or-nothing | OPEN / NOT YET PROVEN | Current Phase 5 path remains sequential until rollback proof exists |
+| SurrealDB HTTP Basic costs about one `signin` per request (76–96 ms); a Bearer token costs 2–4 ms | TESTED BEHAVIOR | 3.2.4 and 4.0.1, `reproducers/http-auth-cost/measure.py`, local runs 2026-12-09; no CI job |
+| Surreal Cloud refuses HTTP Basic for a database user | CASE-STUDY EVIDENCE | Proving repository, 2026-12; not re-tested |
+| Heroku runs `CMD` through a shell; shell-less images need ENTRYPOINT | VERIFIED API | Heroku Dev Center, Container Registry & Runtime, read 2026-12-09 |
+| A distroless image with exec-form CMD exits 126 on Heroku; a static busybox `/bin/sh` fixes it | CASE-STUDY EVIDENCE | Proving repository, 2026-12-09; exec-form ENTRYPOINT not tested |
+| Heroku's registry accepts Docker V2 Schema 2 manifests only, not OCI | VERIFIED API | Same Dev Center page, Known Issues and Limitations |
+| `markdown-it` 0.6.1 (Rust) matches markdown-it-py on 654 of 657 documents; `comrak` on 597 | CASE-STUDY EVIDENCE | Proving repository, CommonMark spec examples plus posts, 2026-12 |
 
 ---
 

@@ -155,3 +155,20 @@ result: 11 passed (core_contract 5, schema_and_query_shapes 6), 0 failed
 ## Cross-version rule
 
 Never use a passing 3.2.4 reproducer as automatic proof for 3.3, 4.x, or another SDK/server combination. Copy or parameterize the reproducer, pin the new baseline, run it, then update the ledger.
+
+### `http-auth-cost/`
+
+`measure.py SURREAL_BINARY [queries]` starts a throwaway in-memory server on a free local port
+and prints the median time of `RETURN 1` over HTTP `/rpc` with Basic (database user and root)
+and with a Bearer token, plus the cost of one `signin`. Standard library only.
+
+Runs, 2026-12-09, 4-core Linux, 30 queries, two runs each:
+
+```text
+3.2.4+20260803.93ab219  basic(db user) 88.7 / 83.3 ms  basic(root) 95.5 / 82.9 ms  bearer 2.6 / 2.1 ms  signin 122.5 / 110.9 ms
+4.0.1                   basic(db user) 85.7 / 75.8 ms  basic(root) 89.4 / 80.3 ms  bearer 3.9 / 2.1 ms  signin 92.0 / 85.5 ms
+```
+
+Each answer is checked before its time counts; the script exits on the first failed query.
+Timings depend on the machine; the claim is the ratio (Basic ≈ one `signin` ≫ Bearer).
+
